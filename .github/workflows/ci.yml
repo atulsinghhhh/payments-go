@@ -1,0 +1,24 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      cassandra:
+        image: cassandra:4.1
+        ports: ["9042:9042"]
+        options: >-
+          --health-cmd "cqlsh -e 'describe keyspaces'" --health-interval 15s --health-timeout 10s --health-retries 20
+          -e MAX_HEAP_SIZE=512M -e HEAP_NEWSIZE=128M
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go vet ./...
+      - run: go test ./...
+      - name: start server
+        run: |
+          go build -o server ./cmd/server
+          CASSANDRA_HOSTS=127.0.0.1 ./server &
+          for i in $(seq 1 60); do curl -sf localhost:8080/healthz && break; sleep 2; done
+      - run: go test -tags integration ./test/ -v -count=1

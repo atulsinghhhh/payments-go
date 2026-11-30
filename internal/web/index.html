@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payments Console</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14171f;--mut:#6a7282;--line:#e4e7ec;--brand:#4f46e5;--ok:#0f9d58;--okbg:#e6f6ee;--bad:#d93025;--badbg:#fdeceb;--warn:#b26a00;--warnbg:#fff4e0;--info:#1a73e8;--infobg:#e8f0fe;--code:#f1f3f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaf0;--mut:#8b93a5;--line:#262b36;--brand:#818cf8;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1717;--warn:#fbbf24;--warnbg:#3a2a0c;--info:#8ab4f8;--infobg:#14233d;--code:#1e222b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+nav{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh}
+nav h1{font-size:15px;margin:0 8px 18px;display:flex;gap:8px;align-items:center}
+nav h1 i{width:22px;height:22px;border-radius:6px;background:var(--brand);display:inline-block}
+nav a{display:block;padding:8px 10px;border-radius:8px;color:var(--mut);cursor:pointer;margin-bottom:2px;font-weight:500}
+nav a.on{background:var(--infobg);color:var(--brand)}
+nav a:hover{color:var(--ink)}
+.keybox{margin-top:22px;padding:0 8px;font-size:12px;color:var(--mut)}
+.keybox input{width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+main{padding:24px 28px;max-width:1150px}
+h2{margin:0 0 4px;font-size:20px}
+.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:24px;font-weight:650;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--mut);font-size:12px;margin-top:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+input,select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--mut);font-size:12px;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.SUCCESS,.DELIVERED,.MATCHED,.ok{background:var(--okbg);color:var(--ok)}
+.FAILED,.DEAD,.bad,.STATUS_MISMATCH,.AMOUNT_MISMATCH,.UNKNOWN_PAYOUT,.MISSING_IN_BANK_FILE{background:var(--badbg);color:var(--bad)}
+.PENDING,.PROCESSING,.QUEUED,.CREATED,.PAYING{background:var(--warnbg);color:var(--warn)}
+.REFUNDED{background:var(--infobg);color:var(--info)}
+.empty{color:var(--mut);padding:22px;text-align:center}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;max-width:420px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:50}
+.drawer{position:fixed;top:0;right:0;width:440px;max-width:100%;height:100vh;background:var(--card);border-left:1px solid var(--line);padding:20px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.12);z-index:40}
+.tl{border-left:2px solid var(--line);margin:8px 0 8px 6px;padding-left:14px}
+.tl div{margin:0 0 10px;position:relative}
+.tl div:before{content:"";position:absolute;left:-20px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--brand)}
+pre{background:var(--code);padding:10px;border-radius:8px;overflow:auto;font-size:12px;margin:6px 0}
+.two{grid-template-columns:1fr 1fr}
+@media(max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px}.two{grid-template-columns:1fr}main{padding:16px}}
+.note{background:var(--infobg);color:var(--info);padding:10px 12px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.co{max-width:420px;margin:7vh auto;padding:0 16px}
+.co .amt{font-size:34px;font-weight:700;margin:4px 0 16px}
+.co label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+.co input{width:100%}
+.hide{display:none}
+.how h3{margin:0 0 6px;font-size:14px}.how p{margin:0;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=p=>"₹"+(Number(p||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?Math.floor(s)+"s ago":s<3600?Math.floor(s/60)+"m ago":Math.floor(s/3600)+"h ago"};
+const uuid=()=>crypto.randomUUID();
+const pill=s=>`<span class="pill ${esc(s)}">${esc(s)}</span>`;
+let KEY=localStorage.getItem("apikey")||"test_key_1";
+function toast(msg,ms=3500){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),ms)}
+async function api(method,path,body,headers={}){
+  const r=await fetch(path,{method,headers:{"x-api-key":KEY,"content-type":"application/json",...headers},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch{}
+  return {status:r.status,ok:r.ok,body:j,headers:r.headers};
+}
+
+/* ---------------- hosted checkout (public, session token only) ---------------- */
+const sid=new URLSearchParams(location.search).get("checkout");
+
+async function renderCheckout(){
+  const root=$("#root");root.innerHTML='<div class="co"><div class="card">Loading…</div></div>';
+  const r=await fetch("/public/sessions/"+sid);const s=await r.json();
+  if(!r.ok){root.innerHTML='<div class="co"><div class="card">Checkout link not found.</div></div>';return}
+  const idemKey=sessionStorage.getItem("idem-"+sid)||uuid();sessionStorage.setItem("idem-"+sid,idemKey);
+  root.innerHTML=`<div class="co"><div class="card">
+    <div class="sub" style="margin:0">Paying <b>${esc(s.merchant)}</b> · order <span class="mono">${esc(s.order_id)}</span></div>
+    <div class="amt">${inr(s.amount_paise)}</div>
+    <div id="form" class="${s.status==='ACTIVE'?'':'hide'}">
+      <label>Test card</label>
+      <select id="card"><option value="4242">•••• 4242 — succeeds</option><option value="0002">•••• 0002 — declined</option></select>
+      <p class="sub" style="font-size:12px;margin-top:8px">Test mode. Retrying or double-clicking is safe: the same idempotency key is reused, so you are never charged twice.</p>
+      <button class="btn" style="width:100%;margin-top:6px" id="pay">Pay ${inr(s.amount_paise)}</button>
+    </div>
+    <div id="res">${s.status!=='ACTIVE'?'<p>Order status: '+pill(s.status)+'</p>':''}</div></div></div>`;
+  $("#pay")?.addEventListener("click",async e=>{
+    e.target.disabled=true;e.target.textContent="Processing…";
+    const r=await fetch(`/public/sessions/${sid}/pay`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":idemKey},body:JSON.stringify({card_last4:$("#card").value})});
+    const p=await r.json();
+    if(!r.ok){$("#res").innerHTML=`<p>${pill("FAILED")} ${esc(p.error)}</p>`;e.target.disabled=false;e.target.textContent="Try again";return}
+    $("#form").classList.add("hide");
+    $("#res").innerHTML=p.status==="SUCCESS"?`<p>${pill("SUCCESS")} Payment received.</p><p class="mono">${esc(p.payment_id)}</p>`:`<p>${pill(p.status)} ${esc(p.failure_reason||"")}</p>`;
+    if(p.status==="FAILED"){sessionStorage.removeItem("idem-"+sid);$("#res").innerHTML+='<button class="btn sec" onclick="location.reload()">Try another card</button>'}
+  });
+}
+
+/* ---------------- merchant dashboard ---------------- */
+const TABS=[["overview","Overview"],["payments","Payments"],["payouts","Payouts"],["reconcile","Reconciliation"],["webhooks","Webhooks"],["how","How it works"]];
+let tab=location.hash.slice(1)||"overview",timer=null;
+function renderApp(){
+  $("#root").innerHTML=`<div class="app"><nav><h1><i></i>Payments Console</h1>
+    ${TABS.map(([k,l])=>`<a data-t="${k}" class="${k===tab?'on':''}">${l}</a>`).join("")}
+    <div class="keybox">API key (test mode)<input id="key" value="${esc(KEY)}"></div></nav><main id="main"></main></div>`;
+  document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{tab=a.dataset.t;location.hash=tab;renderApp()});
+  $("#key").onchange=e=>{KEY=e.target.value;localStorage.setItem("apikey",KEY);renderApp()};
+  clearInterval(timer);
+  ({overview,payments,payouts,reconcile,webhooks,how}[tab]||overview)();
+}
+function view(html){$("#main").innerHTML=html}
+function poll(fn,ms=2000){clearInterval(timer);timer=setInterval(()=>{if(!document.querySelector(".drawer"))fn()},ms)}
+
+async function overview(){
+  const draw=async()=>{
+    const r=await api("GET","/v1/overview");if(r.status===401){view('<div class="empty">Invalid API key.</div>');return}
+    const o=r.body,pc=o.payment_counts||{},tot=Object.values(pc).reduce((a,b)=>a+b,0),rate=tot?Math.round(100*(pc.SUCCESS||0)/Math.max(1,(pc.SUCCESS||0)+(pc.FAILED||0)+(pc.REFUNDED||0))):0;
+    const drift=o.available_paise!==o.ledger_paise;
+    view(`<h2>Overview</h2><p class="sub">Live view of balance, payments and background work.</p>
+    <div class="grid kpis">
+     <div class="card kpi"><div class="l">Available balance</div><div class="v">${inr(o.available_paise)}</div><div class="s">${drift?'<span class="pill bad">drift vs ledger</span>':'matches ledger'}</div></div>
+     <div class="card kpi"><div class="l">Ledger balance</div><div class="v">${inr(o.ledger_paise)}</div><div class="s">source of truth</div></div>
+     <div class="card kpi"><div class="l">Successful volume</div><div class="v">${inr(o.success_volume_paise)}</div><div class="s">last 100 payments</div></div>
+     <div class="card kpi"><div class="l">Success rate</div><div class="v">${rate}%</div><div class="s">${tot} payments</div></div>
+     <div class="card kpi"><div class="l">In-flight work</div><div class="v">${o.pending_payments+o.pending_payouts}</div><div class="s">${o.pending_payments} payments · ${o.pending_payouts} payouts</div></div>
+    </div>
+    <div class="grid two"><div class="card"><b>Payments by status</b><div style="margin-top:10px">${bars(pc)}</div></div>
+    <div class="card"><b>Payouts by status</b><div style="margin-top:10px">${bars(o.payout_counts||{})}</div></div></div>
+    <div class="note" style="margin-top:14px">New here? Go to <b>Payments</b> → “Create order &amp; open checkout”, pay with the test card, then try a refund, a payout batch, and a reconciliation run.</div>`);
+  };
+  await draw();poll(draw,2500);
+}
+function bars(c){const e=Object.entries(c);if(!e.length)return'<div class="empty">No data yet</div>';const m=Math.max(...e.map(x=>x[1]));
+  return e.map(([k,v])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:96px">${pill(k)}</div><div style="flex:1;background:var(--code);border-radius:6px;height:10px"><div style="width:${100*v/m}%;height:10px;border-radius:6px;background:var(--brand)"></div></div><div class="num" style="width:28px">${v}</div></div>`).join("")}
+
+async function payments(){
+  view(`<h2>Payments</h2><p class="sub">Create test payments and watch them move through the state machine.</p>
+  <div class="card" style="margin-bottom:14px"><div class="row">
+    <label>Amount ₹ <input id="amt" type="number" value="499" min="1" step="0.01" style="width:110px"></label>
+    <label>Card <select id="card"><option value="4242">4242 (succeeds)</option><option value="0002">0002 (declined)</option></select></label>
+    <button class="btn" id="chk">Create order &amp; open checkout</button>
+    <button class="btn sec" id="apipay">Pay via API</button>
+    <button class="btn sec" id="crash" title="Kills the request right after PENDING. The recovery sweeper finishes it in ~10s.">Pay + simulate crash</button>
+    <button class="btn sec" id="storm" title="100 parallel requests, same Idempotency-Key">Idempotency storm ×100</button>
+  </div><div class="sub" style="margin:0;font-size:12px">Tip: amounts ending in .13 are declined as insufficient funds.</div></div>
+  <div class="card" style="padding:0"><table><thead><tr><th>Payment</th><th>Order</th><th>Status</th><th class="num">Amount</th><th>Created</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>`);
+  const newOrder=async()=>{const paise=Math.round(parseFloat($("#amt").value)*100);const oid="ord_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    const r=await api("POST","/v1/orders",{order_id:oid,amount_paise:paise});if(!r.ok){toast(r.body.error);return null}return {oid,paise,sess:r.body.payment_session_id}};
+  $("#chk").onclick=async()=>{const o=await newOrder();if(o)window.open("/?checkout="+o.sess,"_blank")};
+  const apiPay=async(crash)=>{const o=await newOrder();if(!o)return;
+    const r=await api("POST","/v1/payments",{order_id:o.oid,amount_paise:o.paise,card_last4:$("#card").value},{"Idempotency-Key":uuid(),...(crash?{"X-Simulate-Crash":"true"}:{})});
+    toast(r.ok?`${r.body.status}${crash?" — sweeper will recover it, watch the status change":""}`:r.body.error,5000);load()};
+  $("#apipay").onclick=()=>apiPay(false);$("#crash").onclick=()=>apiPay(true);
+  $("#storm").onclick=async()=>{const o=await newOrder();if(!o)return;const key=uuid();
+    const rs=await Promise.all(Array.from({length:100},()=>api("POST","/v1/payments",{order_id:o.oid,amount_paise:o.paise,card_last4:"4242"},{"Idempotency-Key":key})));
+    const ids=new Set(rs.filter(r=>r.ok).map(r=>r.body.payment_id));const replays=rs.filter(r=>r.headers.get("Idempotent-Replay")).length;
+    toast(`100 parallel requests → ${ids.size} payment created, ${replays} replays. Customer charged once.`,7000);load()};
+  async function load(){
+    const r=await api("GET","/v1/payments?limit=50");const ps=r.body?.payments||[];
+    $("#rows").innerHTML=ps.length?ps.map(p=>`<tr class="click" data-id="${p.payment_id}"><td class="mono">${p.payment_id}</td><td class="mono">${esc(p.order_id)}</td><td>${pill(p.status)} ${p.failure_reason?`<span class="sub" style="font-size:12px">${esc(p.failure_reason)}</span>`:''}</td><td class="num">${inr(p.amount_paise)}</td><td>${ago(p.created_at)}</td><td>${p.status==="SUCCESS"?`<button class="btn sm sec" data-refund="${p.payment_id}">Refund</button>`:''}</td></tr>`).join(""):'<tr><td colspan="6" class="empty">No payments yet. Create one above.</td></tr>';
+    document.querySelectorAll("[data-refund]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const r=await api("POST",`/v1/payments/${b.dataset.refund}/refund`);toast(r.ok?"Refunded":r.body.error);load()});
+    document.querySelectorAll("tr.click").forEach(tr=>tr.onclick=()=>drawer(tr.dataset.id));
+  }
+  await load();poll(load);
+}
+async function drawer(id){
+  const [p,ev,l]=await Promise.all([api("GET","/v1/payments/"+id),api("GET",`/v1/payments/${id}/events`),api("GET",`/v1/payments/${id}/ledger`)]);
+  document.querySelector(".drawer")?.remove();
+  const d=document.createElement("div");d.className="drawer";
+  const legs=(arr)=>arr?.length?`<table>${arr.map(e=>`<tr><td class="mono">${esc(e.account_id)}</td><td>${e.direction}</td><td class="num">${inr(e.amount_paise)}</td></tr>`).join("")}</table>`:'<div class="sub">none</div>';
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:16px">Payment</h2><button class="btn sec sm" id="x">Close</button></div>
+   <div class="mono">${id}</div><p>${pill(p.body.status)} <b>${inr(p.body.amount_paise)}</b> · order <span class="mono">${esc(p.body.order_id)}</span></p>
+   <b>State transitions</b><div class="tl">${(ev.body.events||[]).map(e=>`<div><b>${e.from} → ${e.to}</b> ${e.reason?`<span class="sub">(${esc(e.reason)})</span>`:''}<br><span class="sub">${new Date(e.at).toLocaleTimeString()}</span></div>`).join("")||'<span class="sub">none</span>'}</div>
+   <b>Double-entry ledger</b>${legs(l.body.entries)}${l.body.refund_entries?.length?'<b>Refund entries</b>'+legs(l.body.refund_entries):''}`;
+  document.body.append(d);$("#x",d).onclick=()=>d.remove();
+}
+
+async function payouts(){
+  view(`<h2>Payouts</h2><p class="sub">Bulk transfers to beneficiaries: funds are reserved up front, a worker pool settles them, failures are reversed.</p>
+  <div class="card" style="margin-bottom:14px"><div class="row">
+   <button class="btn sec" id="seed">1. Add sample beneficiaries</button>
+   <button class="btn" id="batch">2. Send batch of 6 payouts</button>
+   <button class="btn sec" id="replay">Replay last batch (idempotency)</button>
+  </div><div class="sub" style="margin:0;font-size:12px" id="bens"></div></div>
+  <div class="card" style="padding:0"><table><thead><tr><th>Payout</th><th>Transfer ID</th><th>Beneficiary</th><th>Status</th><th class="num">Amount</th><th>Created</th></tr></thead><tbody id="rows"></tbody></table></div>`);
+  let bens=[];
+  async function lb(){const r=await api("GET","/v1/beneficiaries");bens=r.body?.beneficiaries||[];$("#bens").textContent=bens.length?"Beneficiaries: "+bens.map(b=>`${b.name} (…${b.account_number.slice(-4)})`).join(", "):"No beneficiaries yet."}
+  $("#seed").onclick=async()=>{const S=[["ben_asha","Asha Traders","123456781234","HDFC0001234"],["ben_ravi","Ravi Logistics","987654321098","ICIC0004321"],["ben_bad","Closed Account Co","111111110000","SBIN0000001"]];
+    for(const [id,n,a,i] of S)await api("POST","/v1/beneficiaries",{beneficiary_id:id,name:n,account_number:a,ifsc:i});toast("Beneficiaries ready (one has an invalid account to show failure handling)");lb()};
+  let last=null;
+  $("#batch").onclick=async()=>{if(!bens.length){toast("Add beneficiaries first");return}
+    const ts=Date.now().toString(36);last=Array.from({length:6},(_,i)=>({transfer_id:`t_${ts}_${i}`,beneficiary_id:bens[i%bens.length].beneficiary_id,amount_paise:(100+i*50)*100}));
+    const r=await api("POST","/v1/payouts",{payouts:last});const bad=r.body.results.filter(x=>x.error||x.payout?.status==="FAILED");
+    toast(r.ok?`${r.body.results.length} submitted${bad.length?` · ${bad.length} rejected (e.g. ${bad[0].error||bad[0].payout.failure_reason})`:""}`:r.body.error,6000);load()};
+  $("#replay").onclick=async()=>{if(!last){toast("Send a batch first");return}const r=await api("POST","/v1/payouts",{payouts:last});toast(`${r.body.results.filter(x=>x.replayed).length}/${last.length} recognised as replays — no double payout`,6000)};
+  async function load(){const r=await api("GET","/v1/payouts?limit=50");const ps=r.body?.payouts||[];
+    $("#rows").innerHTML=ps.length?ps.map(p=>`<tr><td class="mono">${p.payout_id}</td><td class="mono">${esc(p.transfer_id)}</td><td>${esc(p.beneficiary_id)}</td><td>${pill(p.status)} ${p.failure_reason?`<span class="sub" style="font-size:12px">${esc(p.failure_reason)}</span>`:''}</td><td class="num">${inr(p.amount_paise)}</td><td>${ago(p.created_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="empty">No payouts yet. You need a successful payment first so the balance is funded.</td></tr>'}
+  await lb();await load();poll(load,1500);
+}
+
+async function reconcile(){
+  view(`<h2>Reconciliation</h2><p class="sub">Recomputes truth from the double-entry ledger and compares it with every derived view and with the bank's file.</p>
+  <div class="card" style="margin-bottom:14px"><div class="row"><button class="btn" id="run">Run reconciliation</button>
+   <button class="btn sec" id="corrupt" title="Skews the cached balance by ₹123.45 to simulate a bug or partial failure">Inject balance drift</button>
+   <button class="btn sec" id="repair">Repair from ledger</button></div><div id="rep"></div></div>
+  <div class="card"><b>Bank settlement file</b><p class="sub" style="margin:4px 0 10px">Builds a file from your payouts, then corrupts a few rows the way real bank files go wrong.</p>
+   <div class="row"><button class="btn" id="bank">Reconcile simulated bank file</button></div><div id="bres"></div></div>`);
+  const run=async()=>{const r=await api("GET","/v1/reconcile");const b=r.body;
+    $("#rep").innerHTML=`<div style="margin-top:6px">${pill(b.healthy?"ok":"bad").replace(/>(ok|bad)</,b.healthy?">HEALTHY<":">ISSUES FOUND<")}</div>
+     <table style="margin-top:8px">${b.checks.map(c=>`<tr><td style="width:30px">${c.ok?"✅":"❌"}</td><td>${esc(c.name)}</td><td class="sub">${esc(c.detail)}</td></tr>`).join("")}</table>`};
+  $("#run").onclick=run;
+  $("#corrupt").onclick=async()=>{await api("POST","/v1/debug/corrupt-balance");toast("Cached balance skewed");run()};
+  $("#repair").onclick=async()=>{const r=await api("POST","/v1/reconcile/repair");toast("Balance reset to ledger: "+inr(r.body.repaired_to_paise));run()};
+  $("#bank").onclick=async()=>{const r=await api("GET","/v1/payouts?limit=50");const ps=(r.body.payouts||[]).filter(p=>p.status==="SUCCESS"||p.status==="FAILED");
+    if(ps.length<3){toast("Run a payout batch first (need ≥3 settled payouts)");return}
+    const rows=ps.map(p=>({payout_id:p.payout_id,status:p.status,amount_paise:p.amount_paise}));
+    rows[0].status=rows[0].status==="SUCCESS"?"FAILED":"SUCCESS";rows[1].amount_paise+=5000;rows.push({payout_id:"po_unknown_001",status:"SUCCESS",amount_paise:10000});rows.splice(2,1);
+    const x=await api("POST","/v1/reconcile/bank-file",{rows});
+    $("#bres").innerHTML=`<table style="margin-top:8px"><thead><tr><th>Payout</th><th>Result</th><th>Detail</th></tr></thead>${x.body.results.map(d=>`<tr><td class="mono">${esc(d.payout_id)}</td><td>${pill(d.result)}</td><td class="sub">${esc(d.detail)}</td></tr>`).join("")}</table>`};
+  run();
+}
+
+async function webhooks(){
+  view(`<h2>Webhooks</h2><p class="sub">Transactional outbox → signed (HMAC-SHA256) delivery, at-least-once, exponential backoff, dead after 5 attempts.</p>
+  <div class="card" style="margin-bottom:14px"><div class="row"><label><input type="checkbox" id="brk"> Break my webhook endpoint (returns 503)</label>
+  <span class="sub">Create a payment while it is broken, watch retries back off, then turn it off and see delivery succeed.</span></div></div>
+  <div class="card" style="padding:0"><table><thead><tr><th>Event</th><th>ID</th><th>Status</th><th class="num">Attempts</th><th>Next attempt / error</th></tr></thead><tbody id="rows"></tbody></table></div>`);
+  $("#brk").onchange=async e=>{await api("POST","/_debug/sink-mode",{Fail:e.target.checked});toast(e.target.checked?"Endpoint broken":"Endpoint healthy")};
+  async function load(){const r=await api("GET","/v1/webhooks");const w=r.body?.webhooks||[];
+    $("#rows").innerHTML=w.length?w.map(x=>`<tr><td>${esc(x.event_type)}</td><td class="mono">${esc(x.event_id.slice(0,34))}</td><td>${pill(x.status)}</td><td class="num">${x.attempts}</td><td class="sub">${x.status==="PENDING"&&x.attempts?`retry in ${Math.max(0,Math.round((new Date(x.next_attempt_at)-Date.now())/1000))}s · `:""}${esc(x.last_error||"")}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No events yet.</td></tr>'}
+  await load();poll(load,1500);
+}
+
+function how(){
+  const c=(t,p)=>`<div class="card"><h3>${t}</h3><p>${p}</p></div>`;
+  view(`<h2>How it works</h2><p class="sub">The correctness ideas behind the screens. Built on Cassandra, which has no multi-row transactions, so each guarantee is engineered explicitly.</p>
+  <div class="grid two how">
+  ${c("No double charge","Idempotency-Key is claimed with a lightweight transaction (INSERT … IF NOT EXISTS). The 100× storm button fires 100 parallel requests: exactly one payment, ninety-nine replays.")}
+  ${c("Legal state changes only","CREATED → PENDING → SUCCESS/FAILED → REFUNDED. Each hop is a compare-and-set (UPDATE … IF status=?), so two workers can never both complete a payment.")}
+  ${c("One live attempt per order","The order is locked ACTIVE → PAYING with a CAS, so two customers or tabs can’t pay the same order concurrently. A failed payment releases it for retry.")}
+  ${c("Crash recovery","Work-in-flight is recorded in a pending table. Every step is idempotent (CAS, upserts keyed by txn+leg, IF NOT EXISTS outbox). A sweeper re-drives stuck payments; try “Pay + simulate crash”.")}
+  ${c("Double-entry ledger","Every movement posts balanced debit/credit legs in one logged batch; the store rejects unbalanced entries. Payouts use an in-transit account: reserve → settle, or reverse on failure.")}
+  ${c("Spendable balance","Optimistic CAS on a versioned row plus a per-transaction dedupe marker. Payouts and refunds can’t overspend under concurrency. Crash windows fail toward under-credit, never over-credit.")}
+  ${c("Reconciliation","The ledger is truth. Inject drift, run reconciliation, repair from ledger. Compare against a bank settlement file to catch status, amount, unknown and missing rows.")}
+  ${c("Reliable webhooks","Event row is written by the same flow that moves the money (outbox), delivered with HMAC signatures, retried with backoff, dead-lettered after 5 attempts. Receivers dedupe on X-Webhook-Id.")}
+  </div>`);
+}
+
+/* bootstrap last, after all top-level consts/lets are initialised */
+if(sid){renderCheckout()}else{renderApp()}
+</script>
+</body>
+</html>
